@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>TeX Studio — LaTeX ⇄ Normal Text</title>
+
+  <!-- iOS & PWA Metadata -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TeX Studio" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+
+  <!-- KaTeX for crisp fast math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-top)) 14px 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #1e3a8a, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .status-dot.offline { background: #f59e0b; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      min-height: 36px;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    /* Live Mini Preview (Mobile only — always visible above editor) */
+    .mobile-preview-wrap {
+      padding: 10px 12px 0 12px;
+      display: block;
+    }
+
+    .mobile-preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      min-height: 74px;
+      max-height: 185px;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .mobile-preview-card .katex-display { margin: 0.2em 0; }
+    .mobile-preview-card .katex { font-size: 1.05em; }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      padding: 10px 12px calc(76px + var(--safe-bottom)) 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 1;
+      min-height: 300px;
+    }
+
+    .panel.active { display: flex; }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #fcfdff;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-toggle {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .pill-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .pill-toggle button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Quick-insert toolbar */
+    .symbol-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .symbol-bar::-webkit-scrollbar { display: none; }
+
+    .sym-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .sym-btn:active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* Textareas: >=16px font size prevents iOS Safari auto-zoom */
+    textarea.editor {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 14px;
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--surface);
+      min-height: 220px;
+    }
+
+    textarea.code-font {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    textarea.prose-font {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    }
+
+    .panel-footer {
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: #fcfdff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    /* Visual full render area */
+    .visual-stage {
+      flex: 1;
+      padding: 20px 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--surface);
+      min-height: 240px;
+    }
+
+    .visual-stage .katex { font-size: 1.25em; }
+
+    .error-banner {
+      display: none;
+      margin: 8px 12px 0 12px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      font-size: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+
+    /* Preset Strip */
+    .presets-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .presets-bar::-webkit-scrollbar { display: none; }
+
+    .preset-chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .preset-chip:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Bottom Mobile Tab Bar */
+    .bottom-tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 6px 10px calc(8px + var(--safe-bottom)) 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .tab-btn .tab-icon { font-size: 17px; line-height: 1; }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Desktop Layout (>= 880px): 3 synchronized columns */
+    @media (min-width: 880px) {
+      .mobile-preview-wrap,
+      .bottom-tabs {
+        display: none;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: 1fr 1.05fr 1fr;
+        gap: 16px;
+        padding: 18px 20px 24px 20px;
+        align-items: stretch;
+      }
+
+      .panel {
+        display: flex !important;
+        min-height: calc(100vh - 110px);
+      }
+
+      .toast { bottom: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">∑</div>
+      <div>
+        <div class="brand-title">TeX Studio</div>
+      </div>
+      <span class="status-pill" id="statusPill" title="Connection & offline cache status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Online</span>
+      </span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btnSample" title="Load Spearman example">Example</button>
+      <button class="btn btn-ghost" id="btnClear" title="Clear editors">Clear</button>
+    </div>
+  </header>
+
+  <!-- Compact live math preview on iPhone -->
+  <section class="mobile-preview-wrap" id="mobilePreviewWrap">
+    <div class="mobile-preview-card" id="mobilePreview"></div>
+  </section>
+
+  <main class="workspace">
+    <!-- PANEL 1: LaTeX Source -->
+    <section class="panel active" id="panel-latex" data-panel="latex">
+      <div class="panel-header">
+        <div class="panel-title">LaTeX Source</div>
+        <div class="panel-tools">
+          <button class="btn" id="btnPasteLatex">Paste</button>
+          <button class="btn btn-primary" id="btnCopyLatex">Copy</button>
+        </div>
+      </div>
+
+      <div class="symbol-bar" id="symbolBar" aria-label="Quick insert LaTeX symbols">
+        <button class="sym-btn" data-ins="\frac{}{}">a/b</button>
+        <button class="sym-btn" data-ins="\sqrt{}">√x</button>
+        <button class="sym-btn" data-ins="\sum_{i=1}^{n}">∑</button>
+        <button class="sym-btn" data-ins="\bar{}">x̄</button>
+        <button class="sym-btn" data-ins="\boxed{}">Box</button>
+        <button class="sym-btn" data-ins="\rho_s">ρₛ</button>
+        <button class="sym-btn" data-ins="\alpha">α</button>
+        <button class="sym-btn" data-ins="\beta">β</button>
+        <button class="sym-btn" data-ins="\sigma">σ</button>
+        <button class="sym-btn" data-ins="\int_{a}^{b}">∫</button>
+        <button class="sym-btn" data-ins="\pm">±</button>
+        <button class="sym-btn" data-ins="\infty">∞</button>
+        <button class="sym-btn" data-ins="^{2}">x²</button>
+        <button class="sym-btn" data-ins="_{i}">xᵢ</button>
+      </div>
+
+      <textarea
+        id="latexInput"
+        class="editor code-font"
+        placeholder="Enter LaTeX equation or mixed prose with $...$ / $$...$$"
+        autocorrect="off"
+        autocapitalize="off"
+        autocomplete="off"
+        spellcheck="false"
+      ></textarea>
+
+      <div class="presets-bar" id="presetsBar">
+        <button class="preset-chip" data-preset="spearman">Spearman ρₛ</button>
+        <button class="preset-chip" data-preset="quadratic">Quadratic</button>
+        <button class="preset-chip" data-preset="bayes">Bayes</button>
+        <button class="preset-chip" data-preset="normal">Normal PDF</button>
+        <button class="preset-chip" data-preset="prose">Mixed Prose</button>
+      </div>
+
+      <div class="panel-footer">
+        <span>Edits sync live → Visual &amp; Normal Text</span>
+        <span id="latexCount">0 chars</span>
+      </div>
+    </section>
+
+    <!-- PANEL 2: Visual Typeset Math -->
+    <section class="panel" id="panel-visual" data-panel="visual">
+      <div class="panel-header">
+        <div class="panel-title">Visual Typeset</div>
+        <div class="panel-tools">
+          <div class="pill-toggle" id="renderModeToggle">
+            <button type="button" class="active" data-mode="display">Block</button>
+            <button type="button" data-mode="inline">Inline</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="error-banner" id="errorBanner"></div>
+      <div class="visual-stage" id="visualOutput"></div>
+
+      <div class="panel-footer">
+        <span>Rendered with KaTeX</span>
+        <span id="renderStatus">Ready</span>
+      </div>
+    </section>
+
+    <!-- PANEL 3: Normal / Plain Text (Bidirectional) -->
+    <section class="panel" id="panel-text" data-panel="text">
+      <div class="panel-header">
+        <div class="panel-title">Normal Text</div>
+        <div class="panel-tools">
+          <div class="pill-toggle" id="textStyleToggle">
+            <button type="button" class="active" data-style="unicode">Unicode</button>
+            <button type="button" data-style="ascii">ASCII</button>
+          </div>
+          <button class="btn" id="btnPasteText">Paste</button>
+          <button class="btn btn-primary" id="btnCopyText">Copy</button>
+        </div>
+      </div>
+
+      <textarea
+        id="textInput"
+        class="editor prose-font"
+        placeholder="Type or paste normal math text here (e.g. ρₛ = (a + b) / sqrt(c^2 + d^2)) to convert back to LaTeX..."
+        spellcheck="false"
+      ></textarea>
+
+      <div class="panel-footer">
+        <span>Bidirectional: edit here → updates LaTeX</span>
+        <span id="textCount">0 chars</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- iPhone Bottom Tab Bar -->
+  <nav class="bottom-tabs" aria-label="Editor Views">
+    <button class="tab-btn active" data-tab="latex">
+      <span class="tab-icon">\</span>
+      <span>LaTeX</span>
+    </button>
+    <button class="tab-btn" data-tab="text">
+      <span class="tab-icon">Aa</span>
+      <span>Normal Text</span>
+    </button>
+    <button class="tab-btn" data-tab="visual">
+      <span class="tab-icon">∑</span>
+      <span>Visual</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        spearman: `\\boxed{\n\\rho_s =\n\\frac{\\sum_{i=1}^{n}(R_i-\\bar R)(S_i-\\bar S)}\n{\\sqrt{\\sum_{i=1}^{n}(R_i-\\bar R)^2\n\\sum_{i=1}^{n}(S_i-\\bar S)^2}}\n}`,
+        quadratic: `x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}`,
+        bayes: `P(A \\mid B) = \\frac{P(B \\mid A) \\cdot P(A)}{P(B)}`,
+        normal: `f(x) = \\frac{1}{\\sigma \\sqrt{2\\pi}} e^{-\\frac{1}{2}\\left(\\frac{x - \\mu}{\\sigma}\\right)^2}`,
+        prose: `Given sample ranks $R_i$ and $S_i$ with means $\\bar R$ and $\\bar S$, Spearman's rank correlation is:\n$$\\rho_s = \\frac{\\sum_{i=1}^{n}(R_i-\\bar R)(S_i-\\bar S)}{\\sqrt{\\sum_{i=1}^{n}(R_i-\\bar R)^2 \\sum_{i=1}^{n}(S_i-\\bar S)^2}}$$`
+      };
+
+      const STORAGE_KEY = 'tex_studio_pwa_last_latex_v1';
+
+      const latexInput = document.getElementById('latexInput');
+      const textInput = document.getElementById('textInput');
+      const visualOutput = document.getElementById('visualOutput');
+      const mobilePreview = document.getElementById('mobilePreview');
+      const errorBanner = document.getElementById('errorBanner');
+      const renderStatus = document.getElementById('renderStatus');
+      const latexCount = document.getElementById('latexCount');
+      const textCount = document.getElementById('textCount');
+      const toastEl = document.getElementById('toast');
+
+      let textStyle = 'unicode'; // 'unicode' | 'ascii'
+      let renderMode = 'display'; // 'display' | 'inline'
+      let isSyncing = false;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      /* ===================== LATEX -> NORMAL TEXT ===================== */
+      const GREEK_UNI = {
+        alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε',
+        zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ',
+        lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', varrho: 'ϱ',
+        sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'φ', chi: 'χ',
+        psi: 'ψ', omega: 'ω',
+        Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π',
+        Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω'
+      };
+
+      const SYMBOLS_UNI = {
+        pm: '±', mp: '∓', times: '×', cdot: '·', div: '÷',
+        le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠',
+        approx: '≈', equiv: '≡', sim: '∼', propto: '∝',
+        to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔',
+        infty: '∞', partial: '∂', nabla: '∇', in: '∈', notin: '∉',
+        subset: '⊂', subseteq: '⊆', cup: '∪', cap: '∩',
+        forall: '∀', exists: '∃', mid: '|', ldots: '…', cdots: '⋯',
+        quad: ' ', qquad: '  '
+      };
+
+      const SYMBOLS_ASC = {
+        pm: '+/-', mp: '-/+', times: '*', cdot: '*', div: '/',
+        le: '<=', leq: '<=', ge: '>=', geq: '>=', ne: '!=', neq: '!=',
+        approx: '~=', equiv: '===', sim: '~', propto: 'prop',
+        to: '->', rightarrow: '->', leftarrow: '<-', Rightarrow: '=>', Leftarrow: '<=', Leftrightarrow: '<=>',
+        infty: 'infinity', partial: 'd', nabla: 'grad', in: 'in', notin: 'not in',
+        subset: 'subset', subseteq: 'subseteq', cup: 'U', cap: 'intersect',
+        forall: 'for all', exists: 'exists', mid: '|', ldots: '...', cdots: '...',
+        quad: ' ', qquad: '  '
+      };
+
+      const SUP_MAP = {
+        '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+        '+': '⁺', '-': '⁻', '=': '⁼', '(': '⁽', ')': '⁾', 'n': 'ⁿ', 'i': 'ⁱ'
+      };
+
+      const SUB_MAP = {
+        '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+        '+': '₊', '-': '₋', '=': '₌', '(': '₍', ')': '₎',
+        'a': 'ₐ', 'e': 'ₑ', 'h': 'ₕ', 'i': 'ᵢ', 'j': 'ⱼ', 'k': 'ₖ', 'l': 'ₗ', 'm': 'ₘ',
+        'n': 'ₙ', 'o': 'ₒ', 'p': 'ₚ', 'r': 'ᵣ', 's': 'ₛ', 't': 'ₜ', 'u': 'ᵤ', 'v': 'ᵥ', 'x': 'ₓ'
+      };
+
+      function toScript(str, map, prefix, asciiMode) {
+        const clean = str.trim();
+        if (!clean) return '';
+        if (!asciiMode) {
+          let allMapped = true;
+          let out = '';
+          for (const ch of clean) {
+            if (map[ch]) out += map[ch];
+            else { allMapped = false; break; }
+          }
+          if (allMapped) return out;
+        }
+        return clean.length === 1 ? `${prefix}${clean}` : `${prefix}(${clean})`;
+      }
+
+      function readGroup(src, idx) {
+        while (idx < src.length && /\s/.test(src[idx])) idx++;
+        if (idx >= src.length) return { content: '', next: idx };
+        if (src[idx] === '{') {
+          let depth = 1;
+          let i = idx + 1;
+          while (i < src.length && depth > 0) {
+            if (src[i] === '\\' && i + 1 < src.length) { i += 2; continue; }
+            if (src[i] === '{') depth++;
+            else if (src[i] === '}') depth--;
+            i++;
+          }
+          return { content: src.slice(idx + 1, i - 1), next: i };
+        }
+        if (src[idx] === '\\') {
+          let i = idx + 1;
+          while (i < src.length && /[A-Za-z]/.test(src[i])) i++;
+          if (i === idx + 1 && i < src.length) i++;
+          return { content: src.slice(idx, i), next: i };
+        }
+        return { content: src[idx], next: idx + 1 };
+      }
+
+      function readOptionalBracket(src, idx) {
+        while (idx < src.length && /\s/.test(src[idx])) idx++;
+        if (src[idx] !== '[') return { content: null, next: idx };
+        let depth = 1;
+        let i = idx + 1;
+        while (i < src.length && depth > 0) {
+          if (src[i] === '[') depth++;
+          else if (src[i] === ']') depth--;
+          i++;
+        }
+        return { content: src.slice(idx + 1, i - 1), next: i };
+      }
+
+      function needsParens(expr) {
+        const s = expr.trim();
+        if (!s) return false;
+        if ((s.startsWith('(') && s.endsWith(')')) || (s.startsWith('[') && s.endsWith(']'))) return false;
+        return /[+\-*/\s=]/.test(s);
+      }
+
+      function texMathToPlain(tex, style) {
+        const ascii = style === 'ascii';
+        let src = tex.replace(/\r\n/g, '\n').trim();
+        let i = 0;
+        let out = '';
+
+        while (i < src.length) {
+          const ch = src[i];
+
+          if (ch === '\\') {
+            let j = i + 1;
+            if (j < src.length && /[A-Za-z]/.test(src[j])) {
+              while (j < src.length && /[A-Za-z]/.test(src[j])) j++;
+              const cmd = src.slice(i + 1, j);
+              i = j;
+
+              if (cmd === 'left' || cmd === 'right' || cmd === 'displaystyle' || cmd === 'textstyle') {
+                continue;
+              }
+              if (cmd === 'boxed') {
+                const g = readGroup(src, i);
+                i = g.next;
+                const inner = texMathToPlain(g.content, style);
+                out += ascii ? `[ ${inner} ]` : `[ ${inner} ]`;
+                continue;
+              }
+              if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
+                const num = readGroup(src, i);
+                const den = readGroup(src, num.next);
+                i = den.next;
+                const nStr = texMathToPlain(num.content, style);
+                const dStr = texMathToPlain(den.content, style);
+                const nWrap = needsParens(nStr) ? `(${nStr})` : nStr;
+                const dWrap = needsParens(dStr) ? `(${dStr})` : dStr;
+                out += `${nWrap} / ${dWrap}`;
+                continue;
+              }
+              if (cmd === 'sqrt') {
+                const opt = readOptionalBracket(src, i);
+                const g = readGroup(src, opt.next);
+                i = g.next;
+                const inner = texMathToPlain(g.content, style);
+                if (opt.content) {
+                  const deg = texMathToPlain(opt.content, style);
+                  out += ascii ? `root(${deg}, ${inner})` : `${toScript(deg, SUP_MAP, '^', false)}√(${inner})`;
+                } else {
+                  out += ascii ? `sqrt(${inner})` : `√(${inner})`;
+                }
+                continue;
+              }
+              if (cmd === 'bar' || cmd === 'overline' || cmd === 'hat' || cmd === 'tilde' || cmd === 'vec') {
+                const g = readGroup(src, i);
+                i = g.next;
+                const inner = texMathToPlain(g.content, style);
+                if (ascii) {
+                  out += `${cmd}(${inner})`;
+                } else if (inner.length === 1) {
+                  const comb = { bar: '\u0304', overline: '\u0304', hat: '\u0302', tilde: '\u0303', vec: '\u20D7' }[cmd];
+                  out += inner + comb;
+                } else {
+                  out += `${cmd}(${inner})`;
+                }
+                continue;
+              }
+              if (cmd === 'sum' || cmd === 'prod' || cmd === 'int' || cmd === 'lim') {
+                let sub = '';
+                let sup = '';
+                for (let k = 0; k < 2; k++) {
+                  while (i < src.length && /\s/.test(src[i])) i++;
+                  if (src[i] === '_') {
+                    const g = readGroup(src, i + 1);
+                    sub = texMathToPlain(g.content, style);
+                    i = g.next;
+                  } else if (src[i] === '^') {
+                    const g = readGroup(src, i + 1);
+                    sup = texMathToPlain(g.content, style);
+                    i = g.next;
+                  }
+                }
+                const sym = ascii
+                  ? cmd
+                  : ({ sum: '∑', prod: '∏', int: '∫', lim: 'lim' }[cmd]);
+                if (sub && sup) out += `${sym}(${sub} to ${sup}) `;
+                else if (sub) out += `${sym}(${sub}) `;
+                else if (sup) out += `${sym}^(${sup}) `;
+                else out += `${sym} `;
+                continue;
+              }
+              if (['text', 'mathrm', 'mathbf', 'mathit', 'operatorname', 'mathbb'].includes(cmd)) {
+                const g = readGroup(src, i);
+                i = g.next;
+                out += texMathToPlain(g.content, style);
+                continue;
+              }
+              if (GREEK_UNI[cmd]) {
+                out += ascii ? cmd : GREEK_UNI[cmd];
+                continue;
+              }
+              if (SYMBOLS_UNI[cmd]) {
+                const s = ascii ? SYMBOLS_ASC[cmd] : SYMBOLS_UNI[cmd];
+                out += ` ${s} `;
+                continue;
+              }
+              if (['sin', 'cos', 'tan', 'log', 'ln', 'exp', 'max', 'min', 'arg'].includes(cmd)) {
+                out += cmd;
+                continue;
+              }
+              out += cmd;
+              continue;
+            } else {
+              // Escaped punctuation like \{, \}, \, \; \\
+              const esc = src[j] || '';
+              i = j + 1;
+              if (esc === '\\') out += '\n';
+              else if (esc === ',' || esc === ';' || esc === ':' || esc === ' ') out += ' ';
+              else if (esc === '!') out += '';
+              else out += esc;
+              continue;
+            }
+          }
+
+          if (ch === '^') {
+            const g = readGroup(src, i + 1);
+            i = g.next;
+            const inner = texMathToPlain(g.content, style);
+            out += toScript(inner, SUP_MAP, '^', ascii);
+            continue;
+          }
+
+          if (ch === '_') {
+            const g = readGroup(src, i + 1);
+            i = g.next;
+            const inner = texMathToPlain(g.content, style);
+            out += toScript(inner, SUB_MAP, '_', ascii);
+            continue;
+          }
+
+          if (ch === '{' || ch === '}') {
+            i++;
+            continue;
+          }
+
+          if (ch === '\n') {
+            out += ' ';
+            i++;
+            continue;
+          }
+
+          out += ch;
+          i++;
+        }
+
+        return out
+          .replace(/[ \t]+/g, ' ')
+          .replace(/\s+([,.)\]])/g, '$1')
+          .replace(/([(\[])\s+/g, '$1')
+          .replace(/\[\s*/g, '[ ')
+          .replace(/\s*\]/g, ' ]')
+          .trim();
+      }
+
+      function convertLatexToPlain(raw, style) {
+        if (!raw.trim()) return '';
+        // Support mixed prose with $$...$$ or $...$
+        if (/\$/.test(raw)) {
+          return raw
+            .replace(/\$\$([\s\S]*?)\$\$/g, (_, m) => texMathToPlain(m, style))
+            .replace(/\$([^$\n]+?)\$/g, (_, m) => texMathToPlain(m, style));
+        }
+        return texMathToPlain(raw, style);
+      }
+
+      /* ===================== NORMAL TEXT -> LATEX ===================== */
+      const UNI_TO_LATEX = [
+        ['∑', '\\sum '], ['∏', '\\prod '], ['∫', '\\int '],
+        ['α', '\\alpha '], ['β', '\\beta '], ['γ', '\\gamma '], ['δ', '\\delta '],
+        ['ε', '\\epsilon '], ['ζ', '\\zeta '], ['η', '\\eta '], ['θ', '\\theta '],
+        ['λ', '\\lambda '], ['μ', '\\mu '], ['π', '\\pi '], ['ρ', '\\rho '],
+        ['σ', '\\sigma '], ['τ', '\\tau '], ['φ', '\\phi '], ['ω', '\\omega '],
+        ['Γ', '\\Gamma '], ['Δ', '\\Delta '], ['Θ', '\\Theta '], ['Λ', '\\Lambda '],
+        ['Π', '\\Pi '], ['Σ', '\\Sigma '], ['Φ', '\\Phi '], ['Ψ', '\\Psi '], ['Ω', '\\Omega '],
+        ['±', ' \\pm '], ['×', ' \\times '], ['·', ' \\cdot '], ['÷', ' \\div '],
+        ['≤', ' \\le '], ['≥', ' \\ge '], ['≠', ' \\ne '], ['≈', ' \\approx '],
+        ['≡', ' \\equiv '], ['→', ' \\to '], ['⇒', ' \\Rightarrow '],
+        ['∞', '\\infty '], ['∂', '\\partial '], ['∇', '\\nabla '], ['∈', ' \\in '],
+        ['∀', '\\forall '], ['∃', '\\exists ']
+      ];
+
+      const REV_SUP = Object.fromEntries(Object.entries(SUP_MAP).map(([k, v]) => [v, k]));
+      const REV_SUB = Object.fromEntries(Object.entries(SUB_MAP).map(([k, v]) => [v, k]));
+
+      function replaceBalancedCall(str, fnName, formatter) {
+        let out = '';
+        let i = 0;
+        const token = fnName + '(';
+        while (i < str.length) {
+          if (str.startsWith(token, i)) {
+            let depth = 1;
+            let j = i + token.length;
+            while (j < str.length && depth > 0) {
+              if (str[j] === '(') depth++;
+              else if (str[j] === ')') depth--;
+              j++;
+            }
+            const inner = str.slice(i + token.length, j - 1);
+            out += formatter(inner);
+            i = j;
+          } else {
+            out += str[i];
+            i++;
+          }
+        }
+        return out;
+      }
+
+      function convertFractions(expr) {
+        // Convert top-level `A / B` around balanced parenthesized/token chunks
+        let s = expr;
+        for (let pass = 0; pass < 4; pass++) {
+          const idx = s.indexOf(' / ');
+          if (idx === -1) break;
+          // Walk left for numerator
+          let l = idx - 1;
+          let depth = 0;
+          while (l >= 0) {
+            const c = s[l];
+            if (c === ')' || c === '}') depth++;
+            else if (c === '(' || c === '{') {
+              if (depth === 0) break;
+              depth--;
+            } else if (depth === 0 && (c === '=' || c === '+' || c === ',')) {
+              break;
+            }
+            l--;
+          }
+          const numStart = l + 1;
+          // Walk right for denominator
+          let r = idx + 3;
+          depth = 0;
+          while (r < s.length) {
+            const c = s[r];
+            if (c === '(' || c === '{') depth++;
+            else if (c === ')' || c === '}') {
+              if (depth === 0) break;
+              depth--;
+            } else if (depth === 0 && (c === '=' || c === '+' || c === ',')) {
+              break;
+            }
+            r++;
+          }
+          let num = s.slice(numStart, idx).trim();
+          let den = s.slice(idx + 3, r).trim();
+          if (num.startsWith('(') && num.endsWith(')')) num = num.slice(1, -1).trim();
+          if (den.startsWith('(') && den.endsWith(')')) den = den.slice(1, -1).trim();
+          s = s.slice(0, numStart) + `\\frac{${num}}{${den}}` + s.slice(r);
+        }
+        return s;
+      }
+
+      function convertPlainToLatex(raw) {
+        let s = raw.trim();
+        if (!s) return '';
+
+        let isBoxed = false;
+        if (s.startsWith('[') && s.endsWith(']')) {
+          isBoxed = true;
+          s = s.slice(1, -1).trim();
+        }
+
+        // Combining accents like R̄ -> \bar{R}
+        s = s.replace(/([A-Za-z])\u0304/g, '\\bar{$1}');
+        s = s.replace(/([A-Za-z])\u0302/g, '\\hat{$1}');
+        s = s.replace(/([A-Za-z])\u0303/g, '\\tilde{$1}');
+        s = s.replace(/([A-Za-z])\u20D7/g, '\\vec{$1}');
+
+        // bar(R), hat(x), tilde(x)
+        s = replaceBalancedCall(s, 'bar', (inner) => `\\bar{${inner}}`);
+        s = replaceBalancedCall(s, 'hat', (inner) => `\\hat{${inner}}`);
+        s = replaceBalancedCall(s, 'tilde', (inner) => `\\tilde{${inner}}`);
+
+        // Convert runs of Unicode superscripts/subscripts
+        const supChars = Object.keys(REV_SUP).map(c => '\\' + c).join('');
+        const subChars = Object.keys(REV_SUB).map(c => '\\' + c).join('');
+        s = s.replace(new RegExp(`[${supChars}]+`, 'g'), (m) => {
+          const decoded = [...m].map(c => REV_SUP[c]).join('');
+          return decoded.length === 1 ? `^${decoded}` : `^{${decoded}}`;
+        });
+        s = s.replace(new RegExp(`[${subChars}]+`, 'g'), (m) => {
+          const decoded = [...m].map(c => REV_SUB[c]).join('');
+          return decoded.length === 1 ? `_${decoded}` : `_{${decoded}}`;
+        });
+
+        // Explicit sum/prod/int bounds: ∑(i=1 to n) or sum(i=1 to n)
+        s = s.replace(/(?:∑|sum)\(([^()]+?)\s+to\s+([^()]+?)\)/g, '\\sum_{$1}^{$2}');
+        s = s.replace(/(?:∏|prod)\(([^()]+?)\s+to\s+([^()]+?)\)/g, '\\prod_{$1}^{$2}');
+        s = s.replace(/(?:∫|int)\(([^()]+?)\s+to\s+([^()]+?)\)/g, '\\int_{$1}^{$2}');
+
+        // √(...) and sqrt(...)
+        s = replaceBalancedCall(s, '√', (inner) => `\\sqrt{${inner}}`);
+        s = replaceBalancedCall(s, 'sqrt', (inner) => `\\sqrt{${inner}}`);
+
+        // ASCII operators
+        s = s.replace(/\+\/-/g, ' \\pm ');
+        s = s.replace(/<=/g, ' \\le ');
+        s = s.replace(/>=/g, ' \\ge ');
+        s = s.replace(/!=/g, ' \\ne ');
+        s = s.replace(/~=/g, ' \\approx ');
+        s = s.replace(/->/g, ' \\to ');
+        s = s.replace(/\binfinity\b/g, '\\infty');
+
+        // Unicode symbols & Greek
+        for (const [uni, ltx] of UNI_TO_LATEX) {
+          if (s.includes(uni)) s = s.split(uni).join(ltx);
+        }
+
+        // Convert `a / b` fractions
+        s = convertFractions(s);
+
+        // Clean extra spaces around commands
+        s = s.replace(/\s+/g, ' ').trim();
+        return isBoxed ? `\\boxed{${s}}` : s;
+      }
+
+      /* ===================== RENDERING ===================== */
+      function renderKatexTo(targetEl, raw, displayMode) {
+        if (!raw.trim()) {
+          targetEl.innerHTML = '<span style="color:#94a3b8;font-size:14px;">Enter LaTeX or Normal Text to preview</span>';
+          return { ok: true };
+        }
+        if (typeof katex === 'undefined') {
+          targetEl.textContent = convertLatexToPlain(raw, 'unicode');
+          return { ok: true, fallback: true };
+        }
+
+        try {
+          if (/\$/.test(raw)) {
+            const container = document.createElement('div');
+            container.style.textAlign = 'left';
+            container.style.lineHeight = '1.7';
+            container.style.maxWidth = '100%';
+            const parts = raw.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+            for (const part of parts) {
+              if (!part) continue;
+              if (part.startsWith('$$') && part.endsWith('$$')) {
+                const div = document.createElement('div');
+                katex.render(part.slice(2, -2), div, { displayMode: true, throwOnError: false });
+                container.appendChild(div);
+              } else if (part.startsWith('$') && part.endsWith('$')) {
+                const span = document.createElement('span');
+                katex.render(part.slice(1, -1), span, { displayMode: false, throwOnError: false });
+                container.appendChild(span);
+              } else {
+                container.appendChild(document.createTextNode(part));
+              }
+            }
+            targetEl.innerHTML = '';
+            targetEl.appendChild(container);
+          } else {
+            katex.render(raw, targetEl, { displayMode, throwOnError: true });
+          }
+          return { ok: true };
+        } catch (err) {
+          katex.render(raw, targetEl, { displayMode, throwOnError: false });
+          return { ok: false, error: err.message };
+        }
+      }
+
+      function updateVisuals(tex) {
+        const res = renderKatexTo(visualOutput, tex, renderMode === 'display');
+        renderKatexTo(mobilePreview, tex, true);
+
+        if (res.ok) {
+          errorBanner.style.display = 'none';
+          renderStatus.textContent = res.fallback ? 'Plain fallback (offline)' : 'Rendered';
+        } else {
+          errorBanner.textContent = res.error;
+          errorBanner.style.display = 'block';
+          renderStatus.textContent = 'Syntax warning';
+        }
+      }
+
+      function updateCounts() {
+        latexCount.textContent = `${latexInput.value.length} chars`;
+        textCount.textContent = `${textInput.value.length} chars`;
+      }
+
+      function syncFromLatex() {
+        if (isSyncing) return;
+        isSyncing = true;
+        const tex = latexInput.value;
+        textInput.value = convertLatexToPlain(tex, textStyle);
+        updateVisuals(tex);
+        updateCounts();
+        try { localStorage.setItem(STORAGE_KEY, tex); } catch (_) {}
+        isSyncing = false;
+      }
+
+      function syncFromText() {
+        if (isSyncing) return;
+        isSyncing = true;
+        const plain = textInput.value;
+        const tex = convertPlainToLatex(plain);
+        latexInput.value = tex;
+        updateVisuals(tex);
+        updateCounts();
+        try { localStorage.setItem(STORAGE_KEY, tex); } catch (_) {}
+        isSyncing = false;
+      }
+
+      /* ===================== EVENTS ===================== */
+      latexInput.addEventListener('input', syncFromLatex);
+      textInput.addEventListener('input', syncFromText);
+
+      // Quick-insert math symbols
+      document.getElementById('symbolBar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.sym-btn');
+        if (!btn) return;
+        const snippet = btn.dataset.ins;
+        const start = latexInput.selectionStart;
+        const end = latexInput.selectionEnd;
+        const val = latexInput.value;
+        latexInput.value = val.slice(0, start) + snippet + val.slice(end);
+        const braceIdx = snippet.indexOf('{}');
+        const cursor = braceIdx !== -1 ? start + braceIdx + 1 : start + snippet.length;
+        latexInput.focus();
+        latexInput.setSelectionRange(cursor, cursor);
+        syncFromLatex();
+      });
+
+      // Presets
+      document.getElementById('presetsBar').addEventListener('click', (e) => {
+        const chip = e.target.closest('.preset-chip');
+        if (!chip) return;
+        latexInput.value = PRESETS[chip.dataset.preset] || '';
+        syncFromLatex();
+        showToast(`Loaded ${chip.textContent}`);
+      });
+
+      // Unicode / ASCII toggle
+      document.getElementById('textStyleToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        textStyle = btn.dataset.style;
+        document.querySelectorAll('#textStyleToggle button').forEach(b => b.classList.toggle('active', b === btn));
+        syncFromLatex();
+      });
+
+      // Block / Inline toggle
+      document.getElementById('renderModeToggle').addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        renderMode = btn.dataset.mode;
+        document.querySelectorAll('#renderModeToggle button').forEach(b => b.classList.toggle('active', b === btn));
+        updateVisuals(latexInput.value);
+      });
+
+      // Mobile tab switching
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === target));
+          document.getElementById('mobilePreviewWrap').style.display = target === 'visual' ? 'none' : '';
+        });
+      });
+
+      // Copy & Paste helpers
+      async function copyText(str, label) {
+        try {
+          await navigator.clipboard.writeText(str);
+          showToast(`${label} copied`);
+        } catch (_) {
+          const tmp = document.createElement('textarea');
+          tmp.value = str;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          tmp.remove();
+          showToast(`${label} copied`);
+        }
+      }
+
+      async function pasteInto(targetEl, syncFn) {
+        try {
+          const clip = await navigator.clipboard.readText();
+          if (clip) {
+            targetEl.value = clip;
+            syncFn();
+            showToast('Pasted from clipboard');
+          }
+        } catch (_) {
+          targetEl.focus();
+          showToast('Tap and hold inside box to Paste');
+        }
+      }
+
+      document.getElementById('btnCopyLatex').addEventListener('click', () => copyText(latexInput.value, 'LaTeX'));
+      document.getElementById('btnCopyText').addEventListener('click', () => copyText(textInput.value, 'Normal text'));
+      document.getElementById('btnPasteLatex').addEventListener('click', () => pasteInto(latexInput, syncFromLatex));
+      document.getElementById('btnPasteText').addEventListener('click', () => pasteInto(textInput, syncFromText));
+
+      document.getElementById('btnSample').addEventListener('click', () => {
+        latexInput.value = PRESETS.spearman;
+        syncFromLatex();
+        showToast('Loaded Spearman ρₛ');
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        latexInput.value = '';
+        syncFromLatex();
+        showToast('Cleared');
+      });
+
+      // Online / Offline indicator
+      function updateNetworkStatus() {
+        const dot = document.getElementById('statusDot');
+        const txt = document.getElementById('statusText');
+        if (navigator.onLine) {
+          dot.classList.remove('offline');
+          txt.textContent = 'Online';
+        } else {
+          dot.classList.add('offline');
+          txt.textContent = 'Offline';
+        }
+      }
+      window.addEventListener('online', updateNetworkStatus);
+      window.addEventListener('offline', updateNetworkStatus);
+      updateNetworkStatus();
+
+      // Register Service Worker for offline PWA caching
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Initialize once KaTeX finishes loading
+      function initApp() {
+        let saved = '';
+        try { saved = localStorage.getItem(STORAGE_KEY) || ''; } catch (_) {}
+        latexInput.value = saved || PRESETS.spearman;
+        syncFromLatex();
+      }
+
+      window.addEventListener('load', initApp);
+    })();
+  </script>
+</body>
+</html>
